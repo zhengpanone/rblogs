@@ -2,7 +2,7 @@
 系统 & 命令行 Crate
 ============================================================
 
-Rust 生态中构建 CLI 工具、错误处理和日志系统的主流 crate。
+Rust 生态中构建 CLI 工具、错误处理和日志系统的主流 crate。CLI = ``Command Line Interface``，命令行界面。
 
 .. contents:: 目录
    :depth: 3
@@ -22,82 +22,149 @@ derive 模式（推荐）：
 
 .. code-block:: rust
 
-   use clap::Parser;
+    use anyhow::{Context, Result};
+    use clap::Parser;
+    use std::{fs, path::Path};
 
-   #[derive(Parser, Debug)]
-   #[command(name = "myapp")]
-   #[command(version = "1.0")]
-   #[command(about = "一个示例 CLI 工具", long_about = None)]
-   struct Cli {
-       /// 输入文件路径
-       #[arg(short, long)]
-       input: String,
+    #[derive(Parser, Debug)]
+    #[command(name = "myapp")]
+    #[command(version = "1.0")]
+    #[command(about = "一个示例 CLI 工具", long_about = None)]
+    struct Cli {
+        /// 输入文件路径
+        #[arg(short, long)]
+        input: String,
 
-       /// 输出文件路径
-       #[arg(short, long, default_value = "output.txt")]
-       output: String,
+        /// 输出文件路径
+        #[arg(short, long, default_value = "output.txt")]
+        output: String,
 
-       /// 启用详细输出
-       #[arg(short, long, default_value_t = false)]
-       verbose: bool,
+        /// 启用详细输出
+        #[arg(short, long, default_value_t = false)]
+        verbose: bool,
 
-       /// 线程数
-       #[arg(short, long, default_value_t = 4)]
-       threads: u32,
-   }
+        /// 线程数
+        #[arg(short, long, default_value_t = 4)]
+        threads: u32,
+    }
 
-   fn main() {
-       let cli = Cli::parse();
+    fn main() -> Result<()> {
+        let cli = Cli::parse();
 
-       println!("输入: {}", cli.input);
-       println!("输出: {}", cli.output);
-       println!("详细: {}", cli.verbose);
-       println!("线程: {}", cli.threads);
-   }
+        println!("输入: {}", cli.input);
+        println!("输出: {}", cli.output);
+        println!("详细: {}", cli.verbose);
+        println!("线程: {}", cli.threads);
+
+        // 检查输入文件是否存在
+        if !Path::new(&cli.input).exists() {
+            anyhow::bail!("文件不存在：{}", cli.input);
+        }
+
+        // 读取文件
+        let content =
+            fs::read_to_string(&cli.input).with_context(|| format!("读取文件失败：{}", cli.input))?;
+
+        if cli.verbose {
+            println!("📄 读取了 {} 字节", content.len());
+            println!("📝 行数：{}", content.lines().count());
+        }
+
+        // 处理内容（这里简单转大写）
+        let processed = content.to_uppercase();
+
+        // 写入输出
+        let output_path = cli.output.as_str();
+        fs::write(output_path, &processed).with_context(|| format!("写入文件失败：{}", output_path))?;
+
+        println!("✅ 处理完成！输出：{}", output_path);
+
+        Ok(())
+    }
+
+
+>>> cargo run -- --input .\Cargo.toml --output output.txt -v --threads 3
 
 子命令：
 
 .. code-block:: rust
 
-   use clap::{Parser, Subcommand};
+  use clap::{Parser, Subcommand};
 
-   #[derive(Parser)]
-   #[command(name = "git-cli")]
-   struct Cli {
-       #[command(subcommand)]
-       command: Commands,
-   }
+  #[derive(Parser)]
+  #[command(name = "git-cli")]
+  struct Cli {
+      #[command(subcommand)]
+      command: Commands,
+  }
 
-   #[derive(Subcommand)]
-   enum Commands {
-       /// 克隆仓库
-       Clone {
-           /// 仓库 URL
-           url: String,
-       },
-       /// 添加文件
-       Add {
-           /// 要添加的文件
-           #[arg(short, long)]
-           file: String,
-       },
-       /// 提交更改
-       Commit {
-           /// 提交信息
-           #[arg(short, long)]
-           message: String,
-       },
-   }
+  #[derive(Subcommand)]
+  enum Commands {
+      /// 克隆仓库
+      Clone {
+          /// 仓库 URL
+          url: String,
+      },
+      /// 添加文件
+      Add {
+          /// 要添加的文件
+          #[arg(required = true)]
+          files: Vec<String>,
+          /// 是否递归添加
+          #[arg(short, long, default_value_t = false)]
+          recursive: bool,
+      },
+      /// 提交更改
+      Commit {
+          /// 提交信息
+          #[arg(short, long, required = true)]
+          message: String,
+          /// 作者（可选）
+          #[arg(short, long)]
+          author: Option<String>,
+      },
+      /// 查看状态
+      Status,
+      /// 查看日志
+      Log {
+          /// 显示条数
+          #[arg(short, long, default_value_t = 10)]
+          limit: usize,
+      },
+  }
 
-   fn main() {
-       let cli = Cli::parse();
+  fn main() {
+      let cli = Cli::parse();
 
-       match cli.command {
-           Commands::Clone { url } => println!("克隆: {}", url),
-           Commands::Add { file } => println!("添加: {}", file),
-           Commands::Commit { message } => println!("提交: {}", message),
-       }
-   }
+      match &cli.command {
+          Commands::Clone { url } => println!("克隆: {}", url),
+          Commands::Add { files, recursive } => {
+              println!("📥 添加文件：{:?}", files);
+              println!("递归：{}", recursive);
+          }
+          Commands::Commit { message, author } => {
+              println!("💾 提交：{}", message);
+              println!("作者：{:?}", author);
+          }
+          Commands::Status => {
+              println!("📊 查看状态...");
+          }
+          Commands::Log { limit } => {
+              println!("📜 显示最近 {} 条日志", limit);
+          }
+      }
+  }
+
+
+.. code-block:: shell
+
+  cargo run -- add file1.txt file2.txt -r
+  cargo run -- commit -m "fix: bug"
+  cargo run -- status
+  cargo run -- log -l 5
+
+  cargo run -- --help
+  cargo run -- add --help
 
 验证与参数约束：
 
@@ -389,15 +456,47 @@ log + env_logger
 tracing
 ==========
 
-结构化、异步友好的日志与诊断框架。比 ``log`` 更强大，支持 spans（操作追踪）、结构化字段和异步上下文。
+``tracing`` 是 Rust 生态中的 **日志与分布式链路追踪框架** 。结构化、异步友好的日志与诊断框架。比 ``log`` 更强大，支持 spans（操作追踪）、结构化字段和异步上下文。
+
+主要生态
+-----------
+
+.. list-table:: Crate 作用说明
+   :header-rows: 1
+   :widths: 40 60
+
+   * - crate
+     - 作用
+   * - tracing
+     - API（宏）
+   * - tracing-subscriber
+     - 日志输出
+   * - tracing-appender
+     - 文件滚动
+   * - tracing-log
+     - 兼容 log crate
+   * - tracing-opentelemetry
+     - OpenTelemetry
+   * - tracing-error
+     - 错误堆栈
+   * - tracing-flame
+     - Flame Graph
+
+
+基本使用
+--------------
+
+添加依赖
 
 .. code-block:: toml
 
-   [dependencies]
-   tracing = "0.1"
-   tracing-subscriber = "0.3"
+  [dependencies]
+  tracing = "0.1"
+  tracing-subscriber = {version = "0.3", features = [
+    "env-filter",
+    "fmt",
+  ]}
 
-基本使用：
 
 .. code-block:: rust
 
@@ -437,7 +536,80 @@ tracing
    2024-01-15T10:30:00.003Z  INFO 处理请求{request_id="abc-123"}: 数据处理中...
    2024-01-15T10:30:00.004Z  INFO 处理请求{request_id="abc-123"}: 处理完成
 
-与 tokio 集成（异步上下文传播）：
+
+设置日志级别
+--------------
+
+Linux
+
+>>> RUST_LOG=info cargo run
+
+Windows PowerShell
+
+.. code-block:: powershell
+
+  $env:RUST_LOG="info"
+  cargo run
+  $env:RUST_LOG="info"; cargo run
+  Remove-Item Env:RUST_LOG
+
+Windows CMD
+
+.. code-block:: cmd
+
+  set RUST_LOG=info
+  cargo run
+  set RUST_LOG=info && cargo run
+
+多个模块
+
+>>> RUST_LOG=info,sqlx=warn,hyper=error
+
+结构化日志
+------------------------
+
+.. code-block:: rust
+
+  tracing_subscriber::registry()
+        .with(EnvFilter::from_default_env())
+        .with(fmt::layer().json())
+        .init();
+
+  info!(
+      user_id = 100,
+      username = "admin",
+      ip = "127.0.0.1",
+      "User login"
+  );
+
+.. code-block:: console
+
+  {"timestamp":"2026-07-02T12:05:55.115008Z","level":"INFO","fields":{"message":"User login","user_id":100,"username":"admin","ip":"127.0.0.1"},"target":"my_logging_app","span":{"request_id":"abc-123","name":"处理请求"},"spans":[{"request_id":"abc-123","name":"处理请求"}]}
+
+Span
+------------------------
+
+Span 表示一段执行过程。
+
+例如：
+
+.. code-block:: text
+
+  HTTP Request
+      │
+      ├──── 查询数据库
+      │
+      ├──── 调用Redis
+      │
+      └──── 返回结果
+
+整个 Request 就是一个 Span。
+
+
+与 tokio 集成
+-------------------
+
+异步上下文传播
 
 .. code-block:: rust
 
