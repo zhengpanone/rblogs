@@ -102,7 +102,7 @@ Rust 基本语法
 元组（Tuple）
 >>>>>>>>>>>>>>>>>>>>>>>
 
-固定长度，元素类型可以不同。
+固定长度，元素类型可以不同。元组创建后，元素数量不能增加或减少。
 
 .. code-block:: rust
 
@@ -111,13 +111,305 @@ Rust 基本语法
 
     let (name, age) = person; // 解构(Destructuring)
 
+    println!("{:?}", person);
     println!("{}", person.0);
     println!("{}", person.1); // 索引访问（从 0 开始）
+
+    // 显式声明元组类型
+    let user: (u64, &str, bool, f64) =
+        (1, "Alice", true, 1000.5);
+
+    println!("{:?}", user);
   }
 
 - 最大 12 个元素（标准库实现了 trait，超过则不能自动 derive）
 - 空元组 ()称为 **unit 类型**，表示「没有值」，函数默认返回它
+
+元组不能动态索引，原因是元组的每个位置可能拥有不同类型。
+
+.. code-block:: rust
   
+  // 数组可以这样访问
+  let index = 1;
+  println!("{}", numbers[index]);
+  // 元组不能写成
+  let index = 1;
+  println!("{}", user[index]);
+
+修改元组元素
+
+.. code-block:: rust
+
+  let mut user = (1, "Tom", true);
+  user.2 = false;
+  println!("{:?}", user);
+
+元组解构
+
+除了使用 .0、.1访问元素，还可以把元组拆分成多个变量。
+
+.. code-block:: rust
+
+  let user = (1, "Tom", true);
+
+  let (id, name, enabled) = user;
+
+  println!("用户编号：{}", id);
+  println!("用户名：{}", name);
+  println!("是否启用：{}", enabled);
+
+  // 使用 _ 忽略元素
+  let (_, name, _) = user;
+
+  println!("用户名：{}", name);
+
+  // 使用 .. 忽略多个元素
+  let data = (10, 20, 30, 40, 50);
+
+  let (first, .., last) = data;
+
+  println!("第一个元素：{}", first);
+  println!("最后一个元素：{}", last);
+
+  // 可变解构
+  let point = (10, 20);
+
+  let (mut x, mut y) = point;
+
+  x += 5;
+  y += 10;
+
+  println!("x = {}, y = {}", x, y);
+
+嵌套元组
+
+.. code-block:: rust
+
+   let user = (1,"Tom",("Tokyo", "Japan"),);
+
+  println!("{:?}", user);
+  // 它的类型可以表示为 (i32, &str, (&str, &str))
+  println!("编号：{}", user.0);
+  println!("姓名：{}", user.1);
+  println!("城市：{}", user.2.0);
+  println!("国家：{}", user.2.1);
+
+  // 可以直接解构
+  let (id, name,(city, country),) = user;
+
+  println!("{} {} {} {}", id, name, city, country);
+
+元组与 match 模式匹配
+
+.. code-block:: rust
+
+  let point = (0, 10);
+
+  match point {
+      (0, 0) => {
+          println!("位于原点");
+      }
+      (0, y) => {
+          println!("位于 Y 轴，y = {}", y);
+      }
+      (x, 0) => {
+          println!("位于 X 轴，x = {}", x);
+      }
+      (x, y) => {
+          println!("普通坐标：({}, {})", x, y);
+      }
+  }
+
+  // 元组模式可以同时判断多个状态
+  let status = (true, false);
+
+  match status {
+      (false, _) => {
+          println!("用户尚未登录");
+      }
+      (true, true) => {
+          println!("进入管理员后台");
+      }
+      (true, false) => {
+          println!("进入普通用户中心");
+      }
+  }
+
+使用 if let 匹配元组
+
+.. code-block:: rust
+
+  let point = (0, 20);
+
+  if let (0, y) = point {
+      println!("位于 Y 轴，y = {}", y);
+  }
+  // 位于 Y 轴，y = 20
+
+元组与 Option 组合
+
+.. code-block:: rust
+
+  fn find_user(id: u64,) -> Option<(u64, &'static str)> {
+    match id {
+        1 => Some((1, "Tom")),
+        2 => Some((2, "Alice")),
+        _ => None,
+    }
+}
+
+fn main() {
+  if let Some((id, name)) = find_user(2) {
+      println!("用户编号：{}", id);
+      println!("用户名：{}", name);
+  } else {
+      println!("用户不存在");
+  }
+}
+
+单元素元组
+
+把一个值放进圆括号，并不会自动变成元组。
+
+.. code-block:: rust
+
+  let value = (10);
+  
+这里的 value仍然是普通整数。
+单元素元组必须添加逗号：
+
+.. code-block:: rust
+
+  let value = (10,);
+
+其类型是：
+
+.. code-block:: rust
+
+  (i32,)
+示例：
+
+.. code-block:: rust
+
+  fn main() {
+    let normal = (10);
+    let tuple = (10,);
+
+    println!("普通值：{:?}", normal);
+    println!("单元素元组：{:?}", tuple);
+  }
+
+输出：
+
+.. code-block:: text
+
+  普通值：10
+  单元素元组：(10,)
+
+空元组与单元类型
+
+不包含任何元素的元组写作：
+
+.. code-block:: text
+
+  ()
+
+它被称为单元类型：
+
+.. code-block:: text
+
+  Unit Type
+  
+()既是一个类型，也是该类型唯一的值。
+
+例如：
+
+.. code-block:: rust
+
+  fn print_message() -> () {
+
+      println!("Hello Rust");
+  }
+
+返回类型可以省略：
+
+.. code-block:: rust
+
+  fn print_message() {
+
+      println!("Hello Rust");
+  }
+
+两种写法作用相同。
+
+许多只执行操作、不返回业务数据的代码，结果都是 ()。
+
+例如：
+
+.. code-block:: rust
+
+  fn main() {
+
+      let result = println!("Hello");
+
+      println!("{:?}", result);
+  }
+
+输出：
+
+.. code-block:: text
+
+  Hello
+  ()
+
+
+元组的所有权
+
+元组是否实现 Copy，取决于其中所有元素是否实现 Copy。
+
+例如整数元组：
+
+.. code-block:: rust
+
+  fn main() {
+      let first = (10, 20);
+      let second = first;
+
+      println!("{:?}", first);
+      println!("{:?}", second);
+  }
+
+整数实现了 Copy，因此 first仍然可以使用。
+如果元组包含 String：
+
+.. code-block:: rust
+
+  fn main() {
+      let first = (1, String::from("Tom"),);
+
+      let second = first;
+
+      println!("{:?}", second);
+  }
+
+赋值后，String的所有权会移动到 second，不能再使用完整的 first。
+如果不希望移动，可以传递引用：
+
+.. code-block:: rust
+
+  fn print_user(user: &(u64, String)) {
+      println!("编号：{}", user.0);
+      println!("姓名：{}", user.1);
+  }
+
+  fn main() {
+      let user = (1, String::from("Alice"),);
+
+      print_user(&user);
+
+      println!("{:?}", user);
+  }
+
 
 数组（Array）
 >>>>>>>>>>>>>>>>>>>>>>>
