@@ -555,7 +555,7 @@ Windows PowerShell
 
 Windows CMD
 
-.. code-block:: cmd
+.. code-block:: bash
 
   set RUST_LOG=info
   cargo run

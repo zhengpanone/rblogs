@@ -252,6 +252,1036 @@ cargo-watch
   # 运行测试
   cargo watch --config test
 
+
+cargo-audit
+---------------------
+
+``cargo-audit`` 是 Rust 生态中用于 **检查项目依赖安全漏洞（RustSec Advisory Database）**
+的工具，类似 Java 的 OWASP Dependency-Check 或 npm audit。
+
+主要用途
+>>>>>>>>>>>>>>>
+
+* 检查 ``Cargo.lock`` 中依赖是否存在已知漏洞
+* 检查依赖是否被撤回（yanked）
+* CI/CD 阶段阻断有安全风险的构建
+* 生成安全审计报告
+
+
+安装 cargo-audit
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+需要先安装 Rust：
+
+.. code-block:: bash
+
+    rustup --version
+    cargo --version
+
+
+安装：
+
+.. code-block:: bash
+
+    cargo install cargo-audit
+
+
+验证：
+
+.. code-block:: bash
+
+    cargo audit --version
+
+
+示例：
+
+.. code-block:: text
+
+    cargo-audit 0.21.2
+
+
+基础使用
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+进入 Rust 项目：
+
+.. code-block:: bash
+
+    cd your-project
+
+
+执行：
+
+.. code-block:: bash
+
+    cargo audit
+
+
+示例输出：
+
+.. code-block:: text
+
+    Fetching advisory database from https://github.com/RustSec/advisory-db.git
+
+    Scanning Cargo.lock for vulnerabilities
+
+    Crate:
+        openssl
+
+    Version:
+        0.10.55
+
+    Warning:
+        RUSTSEC-2024-0001
+
+    Title:
+        OpenSSL vulnerability
+
+    Solution:
+        Upgrade to >=0.10.64
+
+
+检查整个 Workspace
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+Workspace 示例：
+
+.. code-block:: text
+
+    infinity
+    ├── Cargo.toml
+    ├── Cargo.lock
+    ├── apps
+    │   ├── infinity-admin-server
+    │   └── ...
+    └── crates
+        ├── infinity-common
+        └── ...
+
+
+在 workspace 根目录执行：
+
+.. code-block:: bash
+
+    cargo audit
+
+
+即可扫描整个 workspace。
+
+
+要求：
+
+必须存在：
+
+.. code-block:: text
+
+    Cargo.lock
+
+
+如果没有：
+
+.. code-block:: bash
+
+    cargo generate-lockfile
+
+
+更新漏洞数据库
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+cargo-audit 默认会自动更新 RustSec 数据库。
+
+
+手动更新：
+
+.. code-block:: bash
+
+    cargo audit fetch
+
+
+数据库位置：
+
+Linux:
+
+.. code-block:: text
+
+    ~/.cargo/advisory-db
+
+
+Windows:
+
+.. code-block:: text
+
+    %USERPROFILE%\.cargo\advisory-db
+
+
+输出 JSON 报告
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+适合 CI 使用：
+
+.. code-block:: bash
+
+    cargo audit --json
+
+
+示例：
+
+.. code-block:: json
+
+    {
+      "vulnerabilities": {
+        "list": [
+          {
+            "advisory": {
+              "id": "RUSTSEC-2024-0001"
+            }
+          }
+        ]
+      }
+    }
+
+
+保存报告：
+
+.. code-block:: bash
+
+    cargo audit --json > audit-report.json
+
+
+CI/CD 集成
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+Jenkins 示例：
+
+.. code-block:: groovy
+
+    stage('Security Audit') {
+        steps {
+            sh '''
+                cargo install cargo-audit
+                cargo audit
+            '''
+        }
+    }
+
+
+如果发现漏洞：
+
+.. code-block:: text
+
+    exit code != 0
+
+
+流水线失败。
+
+
+GitHub Actions
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+.. code-block:: yaml
+
+    name: Rust Security Audit
+
+    on:
+      push:
+        branches:
+          - main
+
+    jobs:
+      audit:
+        runs-on: ubuntu-latest
+
+        steps:
+          - uses: actions/checkout@v4
+
+          - uses: actions-rust-lang/setup-rust-toolchain@v1
+
+          - name: Install cargo-audit
+            run:
+              cargo install cargo-audit
+
+          - name: Security Audit
+            run:
+              cargo audit
+
+忽略指定漏洞
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+有些漏洞可能暂时无法升级。
+
+
+创建：
+
+.. code-block:: text
+
+    audit.toml
+
+
+内容：
+
+.. code-block:: toml
+
+    [advisories]
+
+    ignore = [
+        "RUSTSEC-2024-0001"
+    ]
+
+
+执行：
+
+.. code-block:: bash
+
+    cargo audit --ignore RUSTSEC-2024-0001
+
+
+查看依赖树
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+查看依赖：
+
+.. code-block:: bash
+
+    cargo tree
+
+
+示例：
+
+.. code-block:: text
+
+    axum
+     ├── tokio
+     ├── hyper
+     └── tower
+
+
+发现漏洞：
+
+.. code-block:: text
+
+    openssl
+     └── native-tls
+          └── reqwest
+
+
+定位来源：
+
+.. code-block:: bash
+
+    cargo tree -i openssl
+
+
+输出：
+
+.. code-block:: text
+
+    openssl
+    └── native-tls
+        └── reqwest
+            └── infinity-web
+
+
+常用组合命令
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+更新依赖：
+
+.. code-block:: bash
+
+    cargo update
+
+
+执行安全检查：
+
+.. code-block:: bash
+
+    cargo audit
+
+
+检查过期依赖：
+
+安装：
+
+.. code-block:: bash
+
+    cargo install cargo-outdated
+
+
+执行：
+
+.. code-block:: bash
+
+    cargo outdated
+
+
+安全 + License 检查：
+
+安装：
+
+.. code-block:: bash
+
+    cargo install cargo-deny
+
+
+执行：
+
+.. code-block:: bash
+
+    cargo deny check
+
+
+检查内容：
+
+* 漏洞
+* license
+* 重复依赖
+* source
+
+
+Rust 企业项目推荐流程
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+针对 Axum + Tonic + SQLx + Kubernetes 项目：
+
+
+.. code-block:: text
+
+    CI Pipeline
+
+            |
+            v
+
+    cargo fmt
+            |
+            v
+
+    cargo clippy
+            |
+            v
+
+    cargo test
+            |
+            v
+
+    cargo audit
+            |
+            v
+
+    cargo deny check
+            |
+            v
+
+    docker build
+            |
+            v
+
+    harbor push
+            |
+            v
+
+    k8s deploy
+
+
+
+Infinity 项目集成
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+推荐目录结构：
+
+.. code-block:: text
+
+    infinity
+    ├── Cargo.toml
+    ├── Cargo.lock
+    ├── audit.toml
+    ├── deny.toml
+    ├── rust-toolchain.toml
+    └── .github/
+
+
+audit.toml：
+
+.. code-block:: toml
+
+    [advisories]
+
+    db-path = "~/.cargo/advisory-db"
+
+    ignore = []
+
+
+deny.toml：
+
+.. code-block:: toml
+
+    [advisories]
+
+    vulnerability = "deny"
+
+    unmaintained = "warn"
+
+    yanked = "deny"
+
+
+    [licenses]
+
+    allow = [
+        "MIT",
+        "Apache-2.0",
+        "BSD-3-Clause"
+    ]
+
+
+企业级 Rust 供应链安全
+>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+最终形成：
+
+.. code-block:: text
+
+    +----------------+
+    | cargo fmt      |
+    +----------------+
+             |
+             v
+    +----------------+
+    | cargo clippy   |
+    +----------------+
+             |
+             v
+    +----------------+
+    | cargo test     |
+    +----------------+
+             |
+             v
+    +----------------+
+    | cargo audit    |
+    +----------------+
+             |
+             v
+    +----------------+
+    | cargo deny     |
+    +----------------+
+
+cargo-clippy 
+--------------------- 
+
+``cargo-clippy`` 是 Rust 官方提供的代码静态分析工具，用于发现代码中的：
+
+* 潜在 Bug
+* 不符合 Rust 最佳实践的写法
+* 性能问题
+* 可读性问题
+* 不必要的复杂代码
+* 不安全代码风险
+
+类似：
+
+* Java: SonarLint / SonarQube
+* Go: golangci-lint
+* C/C++: clang-tidy
+
+
+主要用途
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+* 检查 Rust 代码质量
+* 提供代码优化建议
+* 统一团队代码规范
+* CI 阶段阻断低质量代码提交
+* 辅助代码 Review
+
+
+安装 cargo-clippy
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+clippy 默认随 Rust 安装。
+
+
+检查是否安装：
+
+.. code-block:: bash
+
+    rustup component list | grep clippy
+
+
+安装：
+
+.. code-block:: bash
+
+    rustup component add clippy
+
+
+验证：
+
+.. code-block:: bash
+
+    cargo clippy --version
+
+
+示例：
+
+.. code-block:: text
+
+    clippy 0.1.xx
+
+
+基础使用
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+进入 Rust 项目：
+
+.. code-block:: bash
+
+    cd your-project
+
+
+执行：
+
+.. code-block:: bash
+
+    cargo clippy
+
+
+示例：
+
+.. code-block:: text
+
+    warning: redundant closure found
+      --> src/main.rs:10:20
+
+    help:
+        replace closure with function
+
+
+Workspace 检查
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+项目结构：
+
+.. code-block:: text
+
+    infinity
+    ├── Cargo.toml
+    ├── Cargo.lock
+    ├── apps
+    │   ├── infinity-admin-server
+    │   └── infinity-gateway
+    └── crates
+        ├── infinity-common
+        ├── infinity-config
+        └── infinity-web
+
+
+workspace 根目录执行：
+
+.. code-block:: bash
+
+    cargo clippy --workspace
+
+
+检查所有 crate：
+
+.. code-block:: bash
+
+    cargo clippy --all-targets --workspace
+
+
+常用参数
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+4.1 检查所有 Target
+
+.. code-block:: bash
+
+    cargo clippy --all-targets
+
+
+包括：
+
+* lib
+* bin
+* examples
+* tests
+* benches
+
+
+4.2 检查所有 Features
+
+.. code-block:: bash
+
+    cargo clippy --all-features
+
+
+适用于：
+
+.. code-block:: toml
+
+    [features]
+
+    mysql = []
+    postgres = []
+    redis = []
+
+
+4.3 Workspace 全量检查
+
+推荐企业项目：
+
+.. code-block:: bash
+
+    cargo clippy \
+      --workspace \
+      --all-targets \
+      --all-features
+
+
+将 Warning 当 Error
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+CI 环境推荐：
+
+.. code-block:: bash
+
+    cargo clippy -- -D warnings
+
+
+效果：
+
+普通 Warning:
+
+.. code-block:: text
+
+    warning: unused variable
+
+
+变成：
+
+.. code-block:: text
+
+    error: unused variable
+
+
+流水线直接失败。
+
+
+常见 Clippy 问题
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+6.1 未使用变量
+
+
+代码：
+
+.. code-block:: rust
+
+    let user_name = "admin";
+
+
+提示：
+
+.. code-block:: text
+
+    warning: unused variable
+
+
+修改：
+
+.. code-block:: rust
+
+    let _user_name = "admin";
+
+
+或者删除变量。
+
+
+6.2 不必要 clone
+
+
+代码：
+
+.. code-block:: rust
+
+    let name = user.name.clone();
+
+    println!("{}", name);
+
+
+提示：
+
+.. code-block:: text
+
+    unnecessary clone
+
+
+优化：
+
+.. code-block:: rust
+
+    println!("{}", user.name);
+
+
+
+6.3 使用低效集合操作
+
+
+代码：
+
+.. code-block:: rust
+
+    vec.iter()
+       .map(|x| x.clone())
+       .collect()
+
+
+建议：
+
+.. code-block:: rust
+
+    vec.clone()
+
+
+
+6.4 手写循环
+
+
+代码：
+
+.. code-block:: rust
+
+    let mut sum = 0;
+
+    for i in nums {
+        sum += i;
+    }
+
+
+建议：
+
+.. code-block:: rust
+
+    let sum: i32 = nums.iter().sum();
+
+
+
+Clippy 分级规则
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+Clippy 提供 lint 等级：
+
+默认：
+
+.. code-block:: text
+
+    warn
+
+升级：
+
+.. code-block:: bash
+
+    cargo clippy -- -W clippy::all
+
+
+严格模式：
+
+.. code-block:: bash
+
+    cargo clippy -- -D clippy::all
+
+推荐配置
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+项目根目录：
+
+.. code-block:: text
+
+    .cargo
+    └── config.toml
+
+
+配置：
+
+.. code-block:: toml
+
+    [build]
+
+    rustflags = [
+        "-D",
+        "warnings"
+    ]
+
+
+或者使用：
+
+.. code-block:: bash
+
+    cargo clippy -- -D warnings
+
+CI/CD 集成
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+Jenkins 示例：
+
+.. code-block:: groovy
+
+    stage('Clippy Check') {
+
+        steps {
+
+            sh '''
+                cargo clippy \
+                --workspace \
+                --all-targets \
+                --all-features \
+                -- -D warnings
+            '''
+
+        }
+
+    }
+
+
+GitHub Actions：
+
+.. code-block:: yaml
+
+    - name: Clippy Check
+      run: |
+        cargo clippy \
+        --workspace \
+        --all-targets \
+        --all-features \
+        -- -D warnings
+
+与 Rust 项目结合
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+针对：
+
+* Axum
+* Tonic
+* SQLx
+* Tokio
+* Kubernetes
+
+
+推荐流程：
+
+
+.. code-block:: text
+
+    cargo fmt
+          |
+          v
+    cargo clippy
+          |
+          v
+    cargo test
+          |
+          v
+    cargo audit
+          |
+          v
+    cargo deny
+          |
+          v
+    docker build
+          |
+          v
+    harbor push
+          |
+          v
+    kubernetes deploy
+
+
+
+Infinity 项目推荐配置
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+目录：
+
+.. code-block:: text
+
+    infinity
+    |
+    ├── Cargo.toml
+    ├── Cargo.lock
+    ├── rustfmt.toml
+    ├── clippy.toml
+    ├── deny.toml
+    └── audit.toml
+
+
+clippy.toml：
+
+.. code-block:: toml
+
+    # 最大参数数量
+
+    too-many-arguments-threshold = 8
+
+
+    # 最大函数复杂度
+
+    cognitive-complexity-threshold = 30
+
+
+    # 最大类型长度
+
+    type-complexity-threshold = 250
+
+企业级推荐命令
+>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+开发环境：
+
+.. code-block:: bash
+
+    cargo fmt
+
+    cargo clippy
+
+
+提交前：
+
+.. code-block:: bash
+
+    cargo test
+
+    cargo clippy \
+      --workspace \
+      --all-targets \
+      --all-features
+
+
+CI：
+
+.. code-block:: bash
+
+    cargo fmt --check
+
+    cargo clippy \
+      --workspace \
+      --all-targets \
+      --all-features \
+      -- -D warnings
+
+rust-analyzer
+---------------------
+
+.. code-block:: bash
+
+  cargo install rust-analyzer   # 语言服务器协议
+
+
+
 rust-fmt
 ---------------------
 
@@ -375,6 +1405,7 @@ VSCode 插件
 - T0D0 Highlight:TODO 高亮
 - vscode-icons:图标优化
 - YAML:YAML 文件支持
+- CodeLLDB (调试器)
 
 
 .. |image1| image:: ./image/r01_下载安装/image1.png
