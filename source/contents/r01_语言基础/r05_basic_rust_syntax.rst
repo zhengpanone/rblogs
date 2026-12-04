@@ -256,16 +256,16 @@ Rust 基本语法
         2 => Some((2, "Alice")),
         _ => None,
     }
-}
-
-fn main() {
-  if let Some((id, name)) = find_user(2) {
-      println!("用户编号：{}", id);
-      println!("用户名：{}", name);
-  } else {
-      println!("用户不存在");
   }
-}
+
+  fn main() {
+    if let Some((id, name)) = find_user(2) {
+        println!("用户编号：{}", id);
+        println!("用户名：{}", name);
+    } else {
+        println!("用户不存在");
+    }
+  }
 
 单元素元组
 
@@ -287,6 +287,7 @@ fn main() {
 .. code-block:: rust
 
   (i32,)
+
 示例：
 
 .. code-block:: rust

@@ -2,7 +2,7 @@
 并发（Concurrency） 
 ===============================
 
-Rust 的并发模型以**所有权**和**类型系统**为基础，在编译期消除数据竞争，实现"无畏并发（Fearless Concurrency）"。
+Rust 的并发模型以 **所有权** 和 **类型系统** 为基础，在编译期消除数据竞争，实现"无畏并发（Fearless Concurrency）"。
 
 核心思想：
 
@@ -42,7 +42,7 @@ Rust 并发哲学
      - 容易发生
      - RAII 自动解锁
 
-Rust 的口号：**"Fearless Concurrency"**——在编译期就帮你消除数据竞争。
+Rust 的口号： **"Fearless Concurrency"** ——在编译期就帮你消除数据竞争。
 
 线程基础：std::thread
 ==========================
@@ -51,40 +51,40 @@ Rust 的口号：**"Fearless Concurrency"**——在编译期就帮你消除数�
 
 .. code-block:: rust
 
-   use std::thread;
-   use std::time::Duration;
+  use std::thread;
+  use std::time::Duration;
 
-   fn main() {
-       let handle = thread::spawn(|| {
-           for i in 1..5 {
-               println!("子线程: {}", i);
-               thread::sleep(Duration::from_millis(10));
-           }
-       });
+  fn main() {
+      let handle = thread::spawn(|| {
+          for i in 1..5 {
+              println!("子线程: {}", i);
+              thread::sleep(Duration::from_millis(10));
+          }
+      });
 
-       for i in 1..3 {
-           println!("主线程: {}", i);
-           thread::sleep(Duration::from_millis(10));
-       }
+      for i in 1..3 {
+          println!("主线程: {}", i);
+          thread::sleep(Duration::from_millis(10));
+      }
 
-       handle.join().unwrap(); // 等待子线程结束
-   }
+      handle.join().unwrap(); // 等待子线程结束
+  }
 
 ``join()`` 等待线程结束并获取返回值：
 
 .. code-block:: rust
 
-   use std::thread;
+  use std::thread;
 
-   fn main() {
-       let handle = thread::spawn(|| {
-           // 大量计算
-           42
-       });
+  fn main() {
+      let handle = thread::spawn(|| {
+          // 大量计算
+          42
+      });
 
-       let result = handle.join().unwrap();
-       println!("线程返回值: {}", result); // 42
-   }
+      let result = handle.join().unwrap();
+      println!("线程返回值: {}", result); // 42
+  }
 
 move 闭包：转移所有权到线程
 ================================
