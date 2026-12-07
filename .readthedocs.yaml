@@ -16,7 +16,7 @@ build:
   jobs:
     pre_build:
       - mkdir -p ~/.local/share/fonts
-      - wget -q "https://github.com/googlefonts/noto-emoji/raw/main/fonts/NotoColorEmoji.ttf" -O ~/.local/share/fonts/NotoColorEmoji.ttf
+      - wget --tries=3 --timeout=30 --no-check-certificate "https://raw.githubusercontent.com/googlefonts/noto-emoji/main/fonts/NotoColorEmoji.ttf" -O ~/.local/share/fonts/NotoColorEmoji.ttf
       - fc-cache -fv ~/.local/share/fonts
       - fc-list | grep -i "noto"
 

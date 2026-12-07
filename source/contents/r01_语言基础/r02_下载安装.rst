@@ -76,7 +76,19 @@ rustup
   
   (#) **rustfmt**: Rustfmt 是一个代码格式化工具，用来自动格式化 Rust 代码风格。它通过重写源代码来保证代码风格一致，可读性和风格上的规范性，便于团队合作和项目维护。
 
-4. 安装完成后，可能需要重新启动终端或运行以下命令来更新环境变量：
+4. 安装工具
+
+    .. code-block:: bash
+
+        # 安装
+        rustup component add rustfmt
+        cargo fmt  # 代码会自动统一格式
+        # 安装
+        rustup component add clippy
+        cargo clippy    # 静态检查工具
+
+
+5. 安装完成后，可能需要重新启动终端或运行以下命令来更新环境变量：
 
   .. code-block:: bash
 
@@ -1402,7 +1414,7 @@ VSCode 插件
 - rust-analyzer:Rust 语言支持
 - Rust Test lens:Rust 测试支持
 - Rust Test Explorer:Rust 测试概览
-- T0D0 Highlight:TODO 高亮
+- TODO Highlight:TODO 高亮
 - vscode-icons:图标优化
 - YAML:YAML 文件支持
 - CodeLLDB (调试器)
